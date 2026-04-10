@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Queiroz — Análise de Criativos</title>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0a0a;--surface:#111;--surface2:#181818;--surface3:#1f1f1f;
+    --border:#252525;--border2:#333;
+    --red:#ff3b3b;--red-dim:rgba(255,59,59,.10);
+    --yellow:#f5c518;--yellow-dim:rgba(245,197,24,.09);
+    --green:#00e676;--green-dim:rgba(0,230,118,.09);
+    --text:#ececec;--text-dim:#666;--text-mid:#999;
+    --accent:#ff3b3b;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:'Quicksand',sans-serif;font-weight:500;min-height:100vh;padding:0 0 80px}
+  .lock-bar{position:sticky;top:0;z-index:100;background:#0e0e0e;border-bottom:1px solid var(--border);padding:12px 32px;display:flex;align-items:center;justify-content:space-between}
+  .lock-left{display:flex;align-items:center;gap:12px}
+  .lock-dot{width:8px;height:8px;border-radius:50%;background:var(--red);flex-shrink:0;box-shadow:0 0 6px var(--red);transition:all .3s}
+  .lock-dot.on{background:var(--green);box-shadow:0 0 6px var(--green)}
+  .lock-status{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-dim);font-weight:700}
+  .lock-status span{color:var(--text-mid)}
+  .lock-right{display:flex;align-items:center;gap:10px}
+  .save-ind{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);opacity:0;transition:opacity .4s}
+  .save-ind.show{opacity:1;color:var(--green)}
+  .btn-lock{background:transparent;border:1px solid var(--border2);color:var(--text-mid);font-family:'Quicksand',sans-serif;font-weight:700;font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:8px 18px;border-radius:4px;cursor:pointer;transition:all .2s}
+  .btn-lock:hover{border-color:var(--accent);color:var(--red)}
+  .btn-lock.on{border-color:var(--green);color:var(--green)}
+  .btn-lock.on:hover{border-color:var(--red);color:var(--red)}
+  .share-bar{background:#0d1a12;border-bottom:1px solid #1a3325;padding:10px 32px;display:flex;align-items:center;justify-content:space-between}
+  .share-bar-label{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#2a6645;font-weight:700}
+  .share-bar-right{display:flex;align-items:center;gap:10px}
+  .share-url-box{background:#0a1510;border:1px solid #1a3325;border-radius:4px;padding:6px 12px;font-size:11px;color:#4a8a65;font-family:'Quicksand',sans-serif;max-width:400px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+  .btn-copy-url{background:transparent;border:1px solid #1a6640;color:#00e676;font-family:'Quicksand',sans-serif;font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:6px 14px;border-radius:4px;cursor:pointer;transition:all .2s;white-space:nowrap}
+  .btn-copy-url:hover{background:#00e676;color:#000}
+  .btn-wa-share{background:rgba(0,230,118,.12);border:1px solid var(--green);color:var(--green);font-family:'Quicksand',sans-serif;font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:6px 14px;border-radius:4px;cursor:pointer;transition:all .2s;white-space:nowrap}
+  .btn-wa-share:hover{background:var(--green);color:#000}
+  .share-bar{display:none}
+  .share-bar.visible{display:flex}
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+  .modal-overlay.open{display:flex;animation:fadeIn .2s ease both}
+  .modal{background:var(--surface);border:1px solid var(--border2);border-radius:8px;padding:32px;width:360px;max-width:90vw}
+  .modal-title{font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px}
+  .modal-sub{font-size:12px;color:var(--text-dim);margin-bottom:24px}
+  .modal-input{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:4px;color:var(--text);font-family:'Quicksand',sans-serif;font-size:18px;font-weight:700;padding:12px 16px;letter-spacing:.25em;text-align:center;margin-bottom:8px;transition:border-color .2s}
+  .modal-input:focus{outline:none;border-color:var(--accent)}
+  .modal-error{font-size:11px;color:var(--red);text-align:center;margin-bottom:16px;min-height:16px;letter-spacing:.05em}
+  .modal-btns{display:flex;gap:10px}
+  .btn-m{flex:1;padding:12px;border-radius:4px;cursor:pointer;font-family:'Quicksand',sans-serif;font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;transition:all .2s}
+  .btn-m-cancel{background:transparent;border:1px solid var(--border2);color:var(--text-dim)}
+  .btn-m-cancel:hover{color:var(--text);border-color:var(--text-mid)}
+  .btn-m-ok{background:var(--red-dim);border:1px solid var(--red);color:var(--red)}
+  .btn-m-ok:hover{background:var(--red);color:#fff}
+  .wa-modal{background:var(--surface);border:1px solid var(--border2);border-radius:8px;padding:28px;width:400px;max-width:90vw}
+  .wa-modal-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:6px}
+  .wa-modal-sub{font-size:11px;color:var(--text-dim);margin-bottom:16px;line-height:1.6}
+  .wa-modal-label{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px;font-weight:700}
+  .wa-phone-input{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:4px;color:var(--text);font-family:'Quicksand',sans-serif;font-size:14px;font-weight:600;padding:10px 14px;margin-bottom:6px;transition:border-color .2s}
+  .wa-phone-input:focus{outline:none;border-color:var(--green)}
+  .wa-phone-hint{font-size:10px;color:var(--text-dim);margin-bottom:18px}
+  .wa-btns{display:flex;gap:10px}
+  .btn-wa-ok{flex:1;background:rgba(0,230,118,.12);border:1px solid var(--green);color:var(--green);font-family:'Quicksand',sans-serif;font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:12px;border-radius:4px;cursor:pointer;transition:all .2s}
+  .btn-wa-ok:hover{background:var(--green);color:#000}
+  .btn-wa-cancel{background:transparent;border:1px solid var(--border2);color:var(--text-dim);font-family:'Quicksand',sans-serif;font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:12px 20px;border-radius:4px;cursor:pointer;transition:all .2s}
+  .btn-wa-cancel:hover{color:var(--text)}
+  .view-banner{background:#0d1219;border:1px solid #1a2535;border-radius:6px;padding:14px 20px;margin-bottom:28px;display:none;align-items:center;gap:12px}
+  .view-banner.visible{display:flex}
+  .view-banner-dot{width:6px;height:6px;border-radius:50%;background:#4a90e2;flex-shrink:0}
+  .view-banner-text{font-size:11px;color:#6a9fd8;letter-spacing:.05em;line-height:1.5}
+  .container{max-width:960px;margin:0 auto;padding:44px 28px}
+  .top-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:52px;animation:fadeDown .5s ease both}
+  .brand-mark{font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:var(--red);font-weight:700;margin-bottom:10px}
+  .headline-field{font-size:30px;font-weight:700;color:var(--text);background:transparent;border:none;border-bottom:1px solid transparent;font-family:'Quicksand',sans-serif;padding-bottom:3px;transition:border-color .2s;min-width:220px}
+  .headline-field:not([disabled]):hover{border-color:var(--border2)}
+  .headline-field:focus{outline:none;border-color:var(--accent)}
+  .headline-field[disabled]{cursor:default;opacity:1}
+  .header-right{text-align:right;display:flex;flex-direction:column;gap:8px}
+  .meta-field{background:transparent;border:none;border-bottom:1px solid var(--border);color:var(--text-mid);font-size:12px;letter-spacing:.05em;padding:4px 0;text-align:right;width:260px;font-family:'Quicksand',sans-serif;font-weight:500;transition:border-color .2s}
+  .meta-field:not([disabled]):hover{border-color:var(--border2)}
+  .meta-field:focus{outline:none;border-color:var(--accent);color:var(--text)}
+  .meta-field[disabled]{cursor:default}
+  .section-label{font-size:10px;letter-spacing:.25em;text-transform:uppercase;color:var(--text-dim);margin-bottom:14px;font-weight:700}
+  .creative-block{background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:28px;overflow:hidden;animation:fadeUp .45s ease both}
+  .creative-header{background:var(--surface2);border-bottom:1px solid var(--border);padding:14px 22px;display:flex;align-items:center;gap:14px}
+  .creative-label{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--red);font-weight:700;white-space:nowrap}
+  .creative-name-field{background:transparent;border:none;border-bottom:1px solid transparent;color:var(--text);font-size:13px;font-weight:700;padding:2px 0;flex:1;min-width:0;font-family:'Quicksand',sans-serif;transition:border-color .2s}
+  .creative-name-field:not([disabled]):hover{border-color:var(--border2)}
+  .creative-name-field:focus{outline:none;border-color:var(--accent)}
+  .creative-name-field[disabled]{cursor:default}
+  .btn-remove{background:none;border:1px solid var(--border);color:var(--text-dim);padding:5px 12px;border-radius:4px;font-size:11px;cursor:pointer;font-family:'Quicksand',sans-serif;font-weight:700;letter-spacing:.05em;transition:all .2s;white-space:nowrap}
+  .btn-remove:hover{border-color:var(--red);color:var(--red)}
+  .btn-remove[disabled]{opacity:.25;cursor:not-allowed;pointer-events:none}
+  .creative-body{padding:22px 24px}
+  .link-row{display:flex;align-items:center;gap:10px;margin-bottom:22px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:10px 14px}
+  .link-icon{color:var(--text-dim);font-size:11px;white-space:nowrap;letter-spacing:.04em}
+  .link-field{background:transparent;border:none;color:var(--text-mid);font-size:12px;flex:1;min-width:0;font-family:'Quicksand',sans-serif;font-weight:500}
+  .link-field:focus{outline:none;color:var(--text)}
+  .link-field[disabled]{cursor:default}
+  .btn-access{background:none;border:1px solid var(--border2);color:var(--text-mid);padding:5px 14px;border-radius:4px;font-size:11px;cursor:pointer;font-family:'Quicksand',sans-serif;font-weight:700;letter-spacing:.08em;white-space:nowrap;text-decoration:none;display:inline-block;transition:all .2s}
+  .btn-access:hover{border-color:var(--green);color:var(--green)}
+  .table-wrap{border:1px solid var(--border);border-radius:4px;overflow:hidden;margin-bottom:20px}
+  table{width:100%;border-collapse:collapse}
+  thead tr{background:var(--surface3);border-bottom:1px solid var(--border)}
+  thead th{padding:12px 14px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-dim);font-weight:700}
+  thead th:first-child{text-align:left}
+  thead th:not(:first-child){text-align:center}
+  .th-sub{font-size:9px;opacity:.55;display:block;margin-top:2px;font-weight:500}
+  tbody tr{border-bottom:1px solid var(--border);transition:background .15s}
+  tbody tr:last-child{border-bottom:none}
+  tbody tr:hover{background:var(--surface2)}
+  tbody td{padding:0}
+  tbody td:first-child{padding:13px 14px;font-size:11px;letter-spacing:.04em;color:var(--text-dim);white-space:nowrap;width:120px}
+  tbody td:not(:first-child){text-align:center}
+  .metric-field{background:transparent;border:none;color:var(--text);font-size:14px;font-weight:700;text-align:center;width:100%;padding:13px 6px;font-family:'Quicksand',sans-serif;transition:background .15s}
+  .metric-field:focus{outline:none;background:var(--surface3)}
+  .metric-field::placeholder{color:var(--border2);font-weight:500;font-size:12px}
+  .metric-field[disabled]{cursor:default}
+  .val-red{color:var(--red)!important}
+  .val-yellow{color:var(--yellow)!important}
+  .val-green{color:var(--green)!important}
+  .btn-analyze{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text-mid);font-family:'Quicksand',sans-serif;font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:13px;border-radius:4px;cursor:pointer;transition:all .2s;margin-bottom:22px}
+  .btn-analyze:hover{border-color:var(--accent);color:var(--text);background:var(--red-dim)}
+  .diagnosis{display:none;flex-direction:column;gap:10px;margin-bottom:20px}
+  .diagnosis.visible{display:flex;animation:fadeUp .4s ease both}
+  .diag-card{border-radius:4px;border:1px solid var(--border);padding:18px 20px 18px 22px;position:relative;overflow:hidden}
+  .diag-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px}
+  .diag-card.red{background:var(--red-dim)}.diag-card.red::before{background:var(--red)}
+  .diag-card.yellow{background:var(--yellow-dim)}.diag-card.yellow::before{background:var(--yellow)}
+  .diag-card.green{background:var(--green-dim)}.diag-card.green::before{background:var(--green)}
+  .diag-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .diag-name{font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase}
+  .diag-card.red .diag-name{color:var(--red)}.diag-card.yellow .diag-name{color:var(--yellow)}.diag-card.green .diag-name{color:var(--green)}
+  .diag-badge{font-size:10px;font-weight:700;letter-spacing:.1em;padding:3px 10px;border-radius:20px}
+  .diag-card.red .diag-badge{background:rgba(255,59,59,.18);color:var(--red)}
+  .diag-card.yellow .diag-badge{background:rgba(245,197,24,.18);color:var(--yellow)}
+  .diag-card.green .diag-badge{background:rgba(0,230,118,.15);color:var(--green)}
+  .diag-values{display:flex;gap:28px;margin-bottom:12px}
+  .diag-val-item{display:flex;flex-direction:column;gap:2px}
+  .diag-val-label{font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--text-dim)}
+  .diag-val{font-size:22px;font-weight:700}
+  .diag-card.red .diag-val{color:var(--red)}.diag-card.yellow .diag-val{color:var(--yellow)}.diag-card.green .diag-val{color:var(--green)}
+  .diag-meta-val{font-size:16px;font-weight:600;color:var(--text-dim)}
+  .diag-problem{font-size:12px;color:var(--text-mid);line-height:1.7;margin-bottom:8px}
+  .diag-action{font-size:11px;color:var(--text);line-height:1.6;padding-top:10px;border-top:1px solid var(--border);display:flex;gap:8px}
+  .diag-arrow{flex-shrink:0}
+  .diag-card.red .diag-arrow{color:var(--red)}.diag-card.yellow .diag-arrow{color:var(--yellow)}.diag-card.green .diag-arrow{color:var(--green)}
+  .direction-wrap{display:none;margin-top:4px}
+  .direction-wrap.visible{display:block;animation:fadeUp .4s ease .1s both}
+  .direction-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+  .direction-label{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-dim);font-weight:700;display:flex;align-items:center;gap:8px}
+  .edit-badge{font-size:9px;background:var(--surface3);border:1px solid var(--border2);color:var(--text-dim);padding:2px 8px;border-radius:20px;letter-spacing:.06em}
+  .direction-textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:4px;color:var(--text-mid);font-family:'Quicksand',sans-serif;font-size:12px;font-weight:500;line-height:1.85;padding:16px 18px;resize:vertical;min-height:140px;transition:border-color .2s,color .2s}
+  .direction-textarea:focus{outline:none;border-color:var(--green);color:var(--text)}
+  .direction-textarea[disabled]{cursor:default;resize:none;color:var(--text-dim)}
+  .btn-add{width:100%;background:transparent;border:1px dashed var(--border2);color:var(--text-dim);font-family:'Quicksand',sans-serif;font-weight:700;font-size:12px;letter-spacing:.2em;text-transform:uppercase;padding:18px;border-radius:6px;cursor:pointer;transition:all .2s;margin-bottom:32px}
+  .btn-add:hover{border-color:var(--accent);color:var(--red);background:var(--red-dim)}
+  .btn-add[disabled]{opacity:.25;cursor:not-allowed;pointer-events:none}
+  .footer{text-align:center;font-size:10px;letter-spacing:.15em;color:var(--text-dim);margin-top:40px;text-transform:uppercase}
+  @keyframes fadeDown{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  ::-webkit-scrollbar{width:5px}
+  ::-webkit-scrollbar-track{background:var(--bg)}
+  ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div class="lock-bar">
+  <div class="lock-left">
+    <div class="lock-dot" id="lockDot"></div>
+    <div class="lock-status" id="lockStatus">Modo visualização <span>— edição bloqueada</span></div>
+  </div>
+  <div class="lock-right">
+    <span class="save-ind" id="saveInd">✓ Salvo</span>
+    <button class="btn-lock" id="lockBtn" onclick="toggleLock()">🔓 Ativar edição</button>
+  </div>
+</div>
+
+<div class="share-bar" id="shareBar">
+  <div class="share-bar-label">📤 Link para compartilhar (com dados)</div>
+  <div class="share-bar-right">
+    <div class="share-url-box" id="shareUrlBox">—</div>
+    <button class="btn-copy-url" onclick="copyShareUrl()">📋 Copiar link</button>
+    <button class="btn-wa-share" onclick="openWaModal()">📲 Enviar via WhatsApp</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="pwModal">
+  <div class="modal">
+    <div class="modal-title">🔐 Acesso restrito</div>
+    <div class="modal-sub">Insira a senha para ativar o modo de edição.</div>
+    <input class="modal-input" id="pwInput" type="password" placeholder="••••" maxlength="30"
+      onkeydown="if(event.key==='Enter') confirmPw()">
+    <div class="modal-error" id="pwError"></div>
+    <div class="modal-btns">
+      <button class="btn-m btn-m-cancel" onclick="closePwModal()">Cancelar</button>
+      <button class="btn-m btn-m-ok" onclick="confirmPw()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="waModal">
+  <div class="wa-modal">
+    <div class="wa-modal-title">📲 Enviar link para o Audiovisual</div>
+    <div class="wa-modal-sub">O audiovisual vai receber um link que abre o dashboard com todos os dados e métricas já preenchidos — exatamente como está na sua tela agora.</div>
+    <div class="wa-modal-label">Número do WhatsApp</div>
+    <input class="wa-phone-input" id="waPhone" placeholder="5544999999999"
+      onkeydown="if(event.key==='Enter') confirmWa()">
+    <div class="wa-phone-hint">Código do país + DDD + número, sem espaços ou símbolos. Ex: 5544999999999</div>
+    <div class="wa-btns">
+      <button class="btn-wa-cancel" onclick="closeWaModal()">Cancelar</button>
+      <button class="btn-wa-ok" onclick="confirmWa()">📲 Abrir no WhatsApp</button>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="view-banner" id="viewBanner">
+    <div class="view-banner-dot"></div>
+    <div class="view-banner-text">Você está visualizando um relatório compartilhado — todos os dados já estão carregados. Modo somente leitura.</div>
+  </div>
+
+  <div class="top-header">
+    <div>
+      <div class="brand-mark">Queiroz — Tráfego Pago</div>
+      <input class="headline-field" id="headlineField" disabled placeholder="Headline da campanha"
+        value="Otimização de Criativos" oninput="autoSave()" onkeydown="blurOnEnter(event,this)">
+    </div>
+    <div class="header-right">
+      <input class="meta-field" id="campaignField" disabled placeholder="Nome da campanha"
+        value="GG / MV — Múltiplas Campanhas" oninput="autoSave()" onkeydown="blurOnEnter(event,this)">
+      <input class="meta-field" id="dateField" disabled placeholder="Data"
+        value="10/04/2026" oninput="autoSave()" onkeydown="blurOnEnter(event,this)">
+    </div>
+  </div>
+
+  <div id="creativesContainer"></div>
+  <button class="btn-add" id="btnAdd" disabled onclick="addCreative()">+ Adicionar Criativo</button>
+  <div class="footer">Queiroz &mdash; Sistema de Análise de Criativos</div>
+</div>
+
+<script>
+const SENHA = '1234';
+const LS_KEY = 'queiroz_v3';
+const PERIODS = ['Últimos 7 dias','Últimos 3 dias','Ontem','Hoje'];
+const METRICS  = ['hook','hold','ctr'];
+
+let editMode = false;
+let creativeCount = 0;
+let saveTimer = null;
+let currentShareUrl = '';
+let isSharedView = false;
+
+function collectState() {
+  const creatives = [];
+  document.querySelectorAll('.creative-block').forEach(block => {
+    const cid = block.id.replace('block_','');
+    const metrics = {};
+    METRICS.forEach(m => {
+      metrics[m] = PERIODS.map((_,pi) => {
+        const el = document.getElementById(`${cid}_${m}_${pi}`);
+        return el ? el.value : '';
+      });
+    });
+    creatives.push({
+      cid,
+      name:      (document.getElementById(`${cid}_name`)      || {}).value || '',
+      link:      (document.getElementById(`${cid}_link`)      || {}).value || '',
+      direction: (document.getElementById(`${cid}_direction`) || {}).value || '',
+      metrics
+    });
+  });
+  return {
+    headline: document.getElementById('headlineField').value,
+    campaign: document.getElementById('campaignField').value,
+    date:     document.getElementById('dateField').value,
+    creatives
+  };
+}
+
+function buildShareUrl(state) {
+  const json = JSON.stringify(state);
+  const b64  = btoa(unescape(encodeURIComponent(json)));
+  const base = window.location.href.split('?')[0].split('#')[0];
+  return base + '?d=' + b64;
+}
+
+function autoSave() {
+  if (isSharedView) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const state = collectState();
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
+    currentShareUrl = buildShareUrl(state);
+    document.getElementById('shareUrlBox').textContent = currentShareUrl;
+    flashSaved();
+  }, 500);
+}
+
+function flashSaved() {
+  const el = document.getElementById('saveInd');
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+function loadFromLS() {
+  try { const raw = localStorage.getItem(LS_KEY); return raw ? JSON.parse(raw) : null; } catch(e) { return null; }
+}
+
+function loadFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const d = params.get('d');
+  if (!d) return null;
+  try { const json = decodeURIComponent(escape(atob(d))); return JSON.parse(json); } catch(e) { return null; }
+}
+
+function copyShareUrl() {
+  if (!currentShareUrl) return;
+  navigator.clipboard.writeText(currentShareUrl).then(() => {
+    const btn = document.querySelector('.btn-copy-url');
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copiado!';
+    setTimeout(() => btn.textContent = orig, 2000);
+  }).catch(() => { prompt('Copie o link abaixo:', currentShareUrl); });
+}
+
+function openWaModal() {
+  if (!currentShareUrl) { alert('Salve o dashboard primeiro.'); return; }
+  document.getElementById('waModal').classList.add('open');
+  document.getElementById('waPhone').value = localStorage.getItem('queiroz_wa_phone') || '';
+  setTimeout(() => document.getElementById('waPhone').focus(), 100);
+}
+function closeWaModal() { document.getElementById('waModal').classList.remove('open'); }
+function confirmWa() {
+  const phone = document.getElementById('waPhone').value.replace(/\D/g,'');
+  if (!phone) { alert('Insira o número do WhatsApp.'); return; }
+  localStorage.setItem('queiroz_wa_phone', phone);
+  const state = collectState();
+  const msg = `📊 *Análise Queiroz — ${state.date||''}*\n${state.campaign||''}\n\n👉 Acesse o dashboard com todas as métricas e direcionamentos:\n${currentShareUrl}`;
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+  closeWaModal();
+}
+
+function blurOnEnter(e, el) { if (e.key === 'Enter') { e.preventDefault(); el.blur(); autoSave(); } }
+function toggleLock() { if (!editMode) openPwModal(); else deactivateEdit(); }
+function openPwModal() {
+  document.getElementById('pwModal').classList.add('open');
+  document.getElementById('pwInput').value = '';
+  document.getElementById('pwError').textContent = '';
+  setTimeout(() => document.getElementById('pwInput').focus(), 100);
+}
+function closePwModal() { document.getElementById('pwModal').classList.remove('open'); }
+function confirmPw() {
+  if (document.getElementById('pwInput').value === SENHA) { closePwModal(); activateEdit(); }
+  else {
+    document.getElementById('pwError').textContent = 'Senha incorreta. Tente novamente.';
+    document.getElementById('pwInput').value = '';
+    document.getElementById('pwInput').focus();
+  }
+}
+function activateEdit() {
+  editMode = true;
+  document.getElementById('lockDot').classList.add('on');
+  document.getElementById('lockStatus').innerHTML = 'Modo edição <span>— campos liberados</span>';
+  const btn = document.getElementById('lockBtn');
+  btn.textContent = '🔒 Desativar edição'; btn.classList.add('on');
+  setDisabled(false);
+}
+function deactivateEdit() {
+  editMode = false; autoSave();
+  document.getElementById('lockDot').classList.remove('on');
+  document.getElementById('lockStatus').innerHTML = 'Modo visualização <span>— edição bloqueada</span>';
+  const btn = document.getElementById('lockBtn');
+  btn.textContent = '🔓 Ativar edição'; btn.classList.remove('on');
+  setDisabled(true);
+}
+function setDisabled(disabled) {
+  ['headlineField','campaignField','dateField','btnAdd'].forEach(id => { const el=document.getElementById(id); if(el) el.disabled=disabled; });
+  document.querySelectorAll('.creative-name-field,.link-field,.metric-field,.direction-textarea').forEach(el => el.disabled=disabled);
+  document.querySelectorAll('.btn-remove').forEach(el => el.disabled=disabled);
+}
+
+function classify(metric, val) {
+  if (val === null) return 'neutral';
+  if (metric === 'hook') return val >= 25 ? 'green' : val >= 20 ? 'yellow' : 'red';
+  if (metric === 'hold') return val >= 6  ? 'green' : val >= 4.89 ? 'yellow' : 'red';
+  if (metric === 'ctr')  return val >= 1  ? 'green' : 'red';
+  return 'neutral';
+}
+function ccls(metric, val) { const c=classify(metric,val); return c==='green'?'val-green':c==='yellow'?'val-yellow':c==='red'?'val-red':''; }
+function getVal(id) { const el=document.getElementById(id); if(!el) return null; const v=parseFloat(el.value.replace(',','.')); return isNaN(v)?null:v; }
+function fmt(v) { return v!==null?v.toFixed(2).replace('.',',')+'%':'—'; }
+
+function colorInputs(cid) {
+  PERIODS.forEach((_,pi) => METRICS.forEach(m => {
+    const el=document.getElementById(`${cid}_${m}_${pi}`); if(!el) return;
+    const v=parseFloat(el.value.replace(',','.'));
+    el.classList.remove('val-red','val-yellow','val-green');
+    if(!isNaN(v)) el.classList.add(ccls(m,v));
+  }));
+}
+
+function diagnose(cid) {
+  let idx=-1;
+  for(let i=PERIODS.length-1;i>=0;i--){
+    if(getVal(`${cid}_hook_${i}`)!==null||getVal(`${cid}_hold_${i}`)!==null||getVal(`${cid}_ctr_${i}`)!==null){idx=i;break;}
+  }
+  const diagEl=document.getElementById(`${cid}_diagnosis`);
+  const dirWrap=document.getElementById(`${cid}_dirWrap`);
+  const dirTA=document.getElementById(`${cid}_direction`);
+  diagEl.innerHTML='';
+  if(idx===-1){diagEl.classList.remove('visible');dirWrap.classList.remove('visible');return;}
+  const pLabel=PERIODS[idx];
+  const hook=getVal(`${cid}_hook_${idx}`),hold=getVal(`${cid}_hold_${idx}`),ctr=getVal(`${cid}_ctr_${idx}`);
+  const ctrOld=getVal(`${cid}_ctr_0`);
+  const cards=[],dirLines=[];
+  if(hook!==null){
+    const cl=classify('hook',hook);
+    const badge=cl==='green'?'BOM ✓':cl==='yellow'?'ALERTA ⚠':'RUIM ✗';
+    const problem=cl==='red'?`Hook Rate de ${fmt(hook)} abaixo de 20%. O público não para no anúncio — início sem impacto suficiente.`:cl==='yellow'?`Hook Rate de ${fmt(hook)} na zona de alerta (20%–25%). Captura parcial com espaço relevante para melhora.`:`Hook Rate de ${fmt(hook)} acima de 25%. O início do criativo está capturando atenção adequadamente.`;
+    const action=cl!=='green'?'Reformular os primeiros 3 segundos. Hook visual e/ou verbal precisa ser mais abrupto e gerar curiosidade imediata.':null;
+    cards.push({name:'Hook Rate',cl,badge,val:fmt(hook),meta:'≥ 25%',problem,action});
+    if(cl!=='green'){dirLines.push('Reformular a abertura — os 3 primeiros segundos precisam prender o scroll imediatamente');dirLines.push('Começar com dor forte, pergunta provocativa ou resultado surpreendente');dirLines.push('Evitar contextualizações iniciais — ir direto ao ponto');}
+  }
+  if(hold!==null){
+    const cl=classify('hold',hold);
+    const badge=cl==='green'?'BOM ✓':cl==='yellow'?'ALERTA ⚠':'MUITO RUIM ✗';
+    const problem=cl==='red'?`Hold Rate de ${fmt(hold)} abaixo de 4,89%. Maior gap da campanha — retenção crítica, quem para não está assistindo.`:cl==='yellow'?`Hold Rate de ${fmt(hold)} na zona de alerta (4,89%–6%). Retenção parcial — ritmo do vídeo precisa de melhora.`:`Hold Rate de ${fmt(hold)} acima de 6%. Retenção dentro do esperado.`;
+    const action=cl!=='green'?'Revisar ritmo e estrutura do vídeo. Priorizar cortes rápidos, legendas dinâmicas e narrativa com progressão nos primeiros 30 segundos.':null;
+    cards.push({name:'Hold Rate',cl,badge,val:fmt(hold),meta:'≥ 6%',problem,action});
+    if(cl!=='green'){dirLines.push('Aumentar dinamismo com cortes rápidos e ritmo visual acelerado');dirLines.push('Inserir legendas grandes e chamativas ao longo do vídeo');dirLines.push('Mostrar resultado ou transformação o mais cedo possível');dirLines.push('Adicionar elementos visuais: textos animados, zoom, transições');}
+  }
+  if(ctr!==null){
+    const cl=classify('ctr',ctr);
+    const badge=cl==='green'?'BOM ✓':'RUIM ✗';
+    const trend=(ctrOld!==null&&idx>0)?(ctr>ctrOld?` Subiu de ${fmt(ctrOld)} (7 dias) para ${fmt(ctr)} em ${pLabel} — tendência positiva.`:` Caiu de ${fmt(ctrOld)} (7 dias) para ${fmt(ctr)} em ${pLabel}. `):'';
+    const problem=cl==='green'?`CTR de ${fmt(ctr)} acima de 1%. O link está sendo clicado.${trend}`:`CTR de ${fmt(ctr)} abaixo de 1%. O link não está convertendo — CTA precisa ser reforçado.${trend}`;
+    const action=cl!=='green'?'Reforçar o CTA verbal e visual ao final do vídeo. Chamada para ação mais direta, clara e com senso de urgência.':null;
+    cards.push({name:'CTR (Link)',cl,badge,val:fmt(ctr),meta:'≥ 1%',problem,action});
+  }
+  cards.forEach(c=>{
+    diagEl.innerHTML+=`<div class="diag-card ${c.cl}">
+      <div class="diag-top"><div class="diag-name">${c.name}</div><div class="diag-badge">${c.badge}</div></div>
+      <div class="diag-values">
+        <div class="diag-val-item"><span class="diag-val-label">Atual — ${pLabel}</span><span class="diag-val">${c.val}</span></div>
+        <div class="diag-val-item"><span class="diag-val-label">Meta</span><span class="diag-meta-val">${c.meta}</span></div>
+      </div>
+      <div class="diag-problem">${c.problem}</div>
+      ${c.action?`<div class="diag-action"><span class="diag-arrow">→</span><span>${c.action}</span></div>`:''}
+    </div>`;
+  });
+  diagEl.classList.add('visible');
+  dirWrap.classList.add('visible');
+  if(!dirTA.value.trim()){
+    dirTA.value=dirLines.length>0?'🎬 Direcionamento para o Audiovisual\n\n'+dirLines.map((d,i)=>`${i+1}. ${d}`).join('\n'):'✅ Criativo com bom desempenho. Manter estrutura atual.';
+    autoSave();
+  }
+  dirTA.disabled=!editMode;
+}
+
+function addCreative(data) {
+  creativeCount++;
+  const cid=`c${creativeCount}`,n=creativeCount,d=data||{};
+  const div=document.createElement('div');
+  div.className='creative-block'; div.id=`block_${cid}`;
+  div.innerHTML=`
+    <div class="creative-header">
+      <div class="creative-label">Criativo ${n}</div>
+      <input class="creative-name-field" id="${cid}_name" disabled
+        placeholder="Nome / identificador do criativo"
+        value="${(d.name||'').replace(/"/g,'&quot;')}"
+        oninput="autoSave()" onkeydown="blurOnEnter(event,this)">
+      <button class="btn-remove" disabled onclick="removeCreative('block_${cid}')">Remover</button>
+    </div>
+    <div class="creative-body">
+      <div class="link-row">
+        <span class="link-icon">🔗 LINK</span>
+        <input class="link-field" id="${cid}_link" disabled
+          placeholder="Cole aqui a URL do criativo..."
+          value="${(d.link||'').replace(/"/g,'&quot;')}"
+          oninput="syncLink('${cid}');autoSave()" onkeydown="blurOnEnter(event,this)">
+        <a class="btn-access" id="${cid}_access" href="${d.link||'#'}" target="_blank"
+          onclick="return accessLink('${cid}')">Acessar ↗</a>
+      </div>
+      <div class="section-label">Métricas por Período</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Período</th>
+            <th>Hook Rate <span class="th-sub">Meta ≥ 25%</span></th>
+            <th>Hold Rate <span class="th-sub">Meta ≥ 6%</span></th>
+            <th>CTR (Link) <span class="th-sub">Meta ≥ 1%</span></th>
+          </tr></thead>
+          <tbody>
+            ${PERIODS.map((p,pi)=>`<tr><td>${p}</td>${METRICS.map(m=>`<td><input class="metric-field" id="${cid}_${m}_${pi}" disabled placeholder="0,00" value="${(d.metrics&&d.metrics[m]&&d.metrics[m][pi]!=null)?String(d.metrics[m][pi]).replace('.',','):''}" oninput="colorInputs('${cid}');autoSave()" onkeydown="blurOnEnter(event,this)"></td>`).join('')}</tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <button class="btn-analyze" onclick="diagnose('${cid}')">⚙ Gerar Diagnóstico Automático</button>
+      <div class="diagnosis" id="${cid}_diagnosis"></div>
+      <div class="direction-wrap" id="${cid}_dirWrap">
+        <div class="direction-header">
+          <div class="direction-label">👉 Direcionamento para o audiovisual <span class="edit-badge">editável</span></div>
+        </div>
+        <textarea class="direction-textarea" id="${cid}_direction" disabled
+          placeholder="Clique em 'Gerar Diagnóstico Automático' para preencher."
+          oninput="autoSave()">${(d.direction||'').replace(/</g,'&lt;')}</textarea>
+      </div>
+    </div>`;
+  document.getElementById('creativesContainer').appendChild(div);
+  if(data) colorInputs(cid);
+  if(editMode){
+    div.querySelectorAll('.creative-name-field,.link-field,.metric-field,.direction-textarea').forEach(el=>el.disabled=false);
+    div.querySelectorAll('.btn-remove').forEach(el=>el.disabled=false);
+  }
+}
+
+function removeCreative(id){const el=document.getElementById(id);if(el){el.remove();autoSave();}}
+function syncLink(cid){const v=document.getElementById(`${cid}_link`).value.trim();document.getElementById(`${cid}_access`).href=v||'#';}
+function accessLink(cid){const v=document.getElementById(`${cid}_link`).value.trim();if(!v){alert('Nenhum link inserido.');return false;}window.open(v,'_blank');return false;}
+
+function restoreState(state, fromUrl) {
+  if(state.headline) document.getElementById('headlineField').value=state.headline;
+  if(state.campaign) document.getElementById('campaignField').value=state.campaign;
+  if(state.date)     document.getElementById('dateField').value=state.date;
+  if(state.creatives&&state.creatives.length>0){
+    state.creatives.forEach(c=>addCreative(c));
+    state.creatives.forEach((_,i)=>{
+      const cid=`c${i+1}`;
+      colorInputs(cid);
+      setTimeout(()=>{
+        if(document.getElementById(`${cid}_direction`)&&document.getElementById(`${cid}_direction`).value.trim()){
+          document.getElementById(`${cid}_dirWrap`).classList.add('visible');
+        } else { diagnose(cid); }
+      },80+i*30);
+    });
+  } else { loadDefault(); }
+  if(fromUrl){
+    isSharedView=true;
+    document.getElementById('lockBtn').style.display='none';
+    document.getElementById('viewBanner').classList.add('visible');
+    document.getElementById('shareBar').style.display='none';
+  } else {
+    setTimeout(()=>{
+      currentShareUrl=buildShareUrl(collectState());
+      document.getElementById('shareUrlBox').textContent=currentShareUrl;
+      document.getElementById('shareBar').classList.add('visible');
+    },200);
+  }
+}
+
+function loadDefault() {
+  const creatives = [
+    {
+      name: 'GG [CLUSTER] [ABO] [CAPTAÇÃO] / ADV ANDERSON #ANDERSON',
+      link: 'https://www.facebook.com/100083437386679/posts/760951606696079/',
+      metrics: { hook:['17,25','16,47','16,30','16,87'], hold:['2,89','2,75','2,98','2,88'], ctr:['0,67','0,67','0,64','0,79'] }, direction:''
+    },
+    {
+      name: 'MV[RMKT PC ALIMENTAR] [25% 50% 75%] [CAPTAÇÃO] / ADV 02 #LUCAS',
+      link: 'https://www.facebook.com/100083437386679/posts/824538563670716/',
+      metrics: { hook:['23,55','22,85','34,29','0,00'], hold:['1,78','1,77','2,86','0,00'], ctr:['0,76','1,02','0,95','0,00'] }, direction:''
+    },
+    {
+      name: 'MV[RMKT PC ALIMENTAR] [25% 50% 75%] [CAPTAÇÃO] / ADV 01 #LUCAS',
+      link: 'https://www.facebook.com/100083437386679/posts/824538533670719/',
+      metrics: { hook:['17,69','17,70','17,02','21,20'], hold:['1,29','1,29','0,80','3,26'], ctr:['0,74','0,74','0,55','0,54'] }, direction:''
+    },
+    {
+      name: 'MV[RMKT PC ALIMENTAR] [25% 50% 75%] [CAPTAÇÃO] / ADV 04 #JACQUELINE',
+      link: 'https://www.facebook.com/100083437386679/posts/924932536964651/',
+      metrics: { hook:['18,68','14,86','0,00','0,00'], hold:['1,58','0,97','0,00','0,00'], ctr:['0,95','0,97','0,00','0,00'] }, direction:''
+    },
+    {
+      name: 'MV [CT-01 JAQUELINE] [PUB 1-5] [ABO] [FASE2] / ADV JAQUE 01 B #JACQUELINE',
+      link: 'https://www.facebook.com/100083437386679/posts/917794181011820/',
+      metrics: { hook:['17,18','16,05','15,12','18,12'], hold:['1,43','1,21','1,46','2,44'], ctr:['1,05','0,97','0,73','1,39'] }, direction:''
+    }
+  ];
+  creatives.forEach(c=>addCreative(c));
+  setTimeout(()=>{
+    creatives.forEach((_,i)=>diagnose(`c${i+1}`));
+    currentShareUrl=buildShareUrl(collectState());
+    document.getElementById('shareUrlBox').textContent=currentShareUrl;
+    document.getElementById('shareBar').classList.add('visible');
+  },200);
+}
+
+(function init(){
+  const fromUrl=loadFromUrl();
+  if(fromUrl){ restoreState(fromUrl,true); }
+  else {
+    const fromLS=loadFromLS();
+    if(fromLS&&fromLS.creatives&&fromLS.creatives.length>0){ restoreState(fromLS,false); }
+    else { loadDefault(); }
+  }
+})();
+</script>
+</body>
+</html>
